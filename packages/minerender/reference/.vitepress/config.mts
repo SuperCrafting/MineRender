@@ -24,6 +24,7 @@ export default defineConfig({
                     { text: "Core concepts", link: "/concepts" },
                     { text: "Browser & Node", link: "/platforms" },
                     { text: "Asset bundles", link: "/asset-bundles" },
+                    { text: "Particles", link: "/particles" },
                     { text: "Iframe embeds", link: "/embeds" }
                 ]
             },

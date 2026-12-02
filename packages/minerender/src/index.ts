@@ -34,6 +34,7 @@ export * from './inspector';
 export * from './instance';
 export * from './model';
 export * from './nbt';
+export * from './particle';
 export * from './renderer';
 export * from './request';
 export * from './scene';

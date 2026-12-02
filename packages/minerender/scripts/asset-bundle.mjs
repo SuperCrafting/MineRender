@@ -19,7 +19,13 @@ import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader, ZipWriter } from "@zip.j
 
 const MANIFEST_URL = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 const RESOURCES_URL = "https://resources.download.minecraft.net";
-const SKIPPED_ASSET_TYPES = new Set(["shaders", "texts", "lang", "particles", "post_effect", "sounds"]);
+const SKIPPED_ASSET_TYPES = new Set(["shaders", "texts", "lang", "post_effect", "sounds"]);
+// Before 1.6 the jar kept textures at its root; later versions, and MineRender, use these paths.
+const PRE_ASSETS_PATHS = {
+    "particles.png": "assets/minecraft/textures/particle/particles.png",
+    "misc/explosion.png": "assets/minecraft/textures/entity/explosion.png",
+    "misc/footprint.png": "assets/minecraft/textures/particle/footprint.png"
+};
 const SKIPPED_DATA_TYPES = new Set(["advancement", "recipe", "loot_table", "structure", "datapacks"]);
 const SKIPPED_INDEX_PREFIXES = ["minecraft/sounds/", "minecraft/lang/", "minecraft/resourcepacks/", "realms/", "icons/"];
 const SKIPPED_INDEX_FILES = new Set(["minecraft/sounds.json", "pack.mcmeta"]);
@@ -66,8 +72,9 @@ log(`Downloading client.jar (${(meta.downloads.client.size / 1048576).toFixed(1)
 const jar = await bytes(meta.downloads.client.url, meta.downloads.client.sha1);
 const jarReader = new ZipReader(new Uint8ArrayReader(jar), { useWebWorkers: false });
 for (const zipEntry of await jarReader.getEntries()) {
-    if (zipEntry.directory || !keepPath(zipEntry.filename)) continue;
-    files.set(zipEntry.filename, await zipEntry.getData(new Uint8ArrayWriter()));
+    const path = PRE_ASSETS_PATHS[zipEntry.filename] ?? zipEntry.filename;
+    if (zipEntry.directory || !keepPath(path)) continue;
+    files.set(path, await zipEntry.getData(new Uint8ArrayWriter()));
 }
 await jarReader.close();
 log(`client.jar: ${files.size} files`);
@@ -83,6 +90,11 @@ log(`Asset index: ${objects.length} files`);
 
 if (withMcasset) {
     for (const top of ["entity-models", "minerender-data"]) {
+        // Older versions have no published datasets.
+        if ((await fetch(`${mcassetRoot}/${version}/${top}/_list.json`, { method: "HEAD" })).status === 404) {
+            log(`${top}: not published for ${version}`);
+            continue;
+        }
         const paths = await crawl(`${mcassetRoot}/${version}`, `${top}/`);
         await pool(paths, async path => files.set(path, await bytes(`${mcassetRoot}/${version}/${path}`)));
         log(`${top}: ${paths.length} files`);
