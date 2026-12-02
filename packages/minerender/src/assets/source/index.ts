@@ -2,4 +2,5 @@
 export * from './AssetSource';
 export * from './HostedAssetSource';
 export * from './archive';
+export * from './bundle';
 export * from './parser';
